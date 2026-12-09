@@ -198,7 +198,7 @@ aside{position:relative}
    <button class="side-btn" data-block="dena">Dena batera</button>
   </nav>
   <blockquote class="sidebar-dedication">Gerezien eta ur azpiko elizen auzoan, ezagutu eta ahaztu ez ditudan ikasle, irakasle eta lagunei<span class="signature">I.R.</span></blockquote>
-  <div class="aside-footer"><img src="logo.png" alt="Fisikasi"><div>© Fisikasi · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a></div><span class="visit-counter" aria-label="Bisita kopurua" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span class="visit-count-value"></span> bisita</span></div>
+  <div class="aside-footer"><img src="logo.png" alt="Fisikasi"><div>© Fisikasi · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a></div><span class="visit-counter" aria-label="Bisita kopurua"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span class="visit-count-value">…</span> bisita</span></div>
  </aside>
  <main><div class="main-width">
   <div class="app-header">
@@ -260,26 +260,54 @@ aside{position:relative}
    <div id="oral-area" hidden><div class="prompt"><div class="label">ADITZ-SISTEMA</div><div class="value" id="oral-prompt"></div></div><div id="oral-solutions" class="solutions" aria-live="polite"></div></div>
    <div id="exam-area" hidden><div id="score" class="score" hidden aria-live="polite"></div><div id="exercise-list"></div></div>
   </section>
-  <footer class="mobile-footer"><img src="logo.png" alt="Fisikasi"><p>Fisikasi · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a></p><span class="visit-counter" aria-label="Bisita kopurua" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span class="visit-count-value"></span> bisita</span></footer>
+  <footer class="mobile-footer"><img src="logo.png" alt="Fisikasi"><p>Fisikasi · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a></p><span class="visit-counter" aria-label="Bisita kopurua"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span class="visit-count-value">…</span> bisita</span></footer>
  </div></main>
 </div>
-<!-- GoatCounter: AditzApp analytics and public visit counter -->
+<!-- GoatCounter: independent analytics and public counter for AditzApp -->
 <script data-goatcounter="https://aditzapp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
 (function () {
-  const goatcounterCode = 'aditzapp';
-  fetch(`https://${goatcounterCode}.goatcounter.com/counter/TOTAL.json`)
-    .then(response => { if (!response.ok) throw new Error('Count not available'); return response.json(); })
-    .then(data => {
-      if (data.count == null) return;
-      document.querySelectorAll('.visit-counter').forEach(element => {
-        element.querySelector('.visit-count-value').textContent = data.count;
-        element.hidden = false;
-      });
-    })
-    .catch(error => console.warn('GoatCounter public counter unavailable:', error));
+  async function updateVisitCounter() {
+    try {
+      const response = await fetch('https://aditzapp.goatcounter.com/counter/TOTAL.json', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Public count not available');
+      const data = await response.json();
+      if (data.count == null) throw new Error('Count missing');
+      document.querySelectorAll('.visit-count-value').forEach(el => { el.textContent = data.count; });
+    } catch (error) {
+      document.querySelectorAll('.visit-count-value').forEach(el => { el.textContent = '—'; });
+      console.warn('Ezin izan da bisita kopurua eskuratu:', error);
+    }
+  }
+  updateVisitCounter();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) updateVisitCounter();
+  });
+  window.addEventListener('online', updateVisitCounter);
 })();
 </script>
 <script src="aditzak-data.js"></script><script src="app.js"></script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}))}</script>
+<script>
+if ('serviceWorker' in navigator) {
+  // Refresh automatically after an updated service worker takes control.
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloading) {
+      reloading = true;
+      window.location.reload();
+    }
+  });
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('./service-worker.js', {
+        updateViaCache: 'none'
+      });
+      if (navigator.onLine) await reg.update();
+    } catch (error) {
+      console.warn('Service worker eguneratzeak huts egin du:', error);
+    }
+  });
+}
+</script>
 </body></html>
